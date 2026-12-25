@@ -12,7 +12,7 @@ import {
   type AdminEffective,
   type EntitlementRow,
 } from '@ydsplus/shared';
-import { useAdmin } from '@/lib/auth';
+import { useAdmin } from '@/lib/admin-auth';
 
 const DURATIONS: { label: string; days: number | null }[] = [
   { label: '7 gün', days: 7 },
@@ -33,7 +33,7 @@ const STATUS_TR: Record<EntitlementRow['status'], string> = {
 const PAID = ['stripe', 'app_store', 'play'];
 
 export default function UserDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>()!;
   const { api, session } = useAdmin();
   const [data, setData] = useState<{ effective: AdminEffective; entitlements: EntitlementRow[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +99,7 @@ export default function UserDetail() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <Link href="/kullanicilar" className="text-sm text-primary-700 hover:underline">
+      <Link href="/yonetim/kullanicilar" className="text-sm text-primary-700 hover:underline">
         ← Kullanıcılar
       </Link>
       <h1 className="text-2xl font-extrabold">Kullanıcı · <span className="font-mono text-base opacity-60">{id}</span></h1>

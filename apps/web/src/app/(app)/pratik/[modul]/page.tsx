@@ -7,7 +7,7 @@ import { QuestionPlayer } from '@/components/QuestionPlayer';
 import { AdSlot } from '@/components/ui';
 
 export default function ModulePage() {
-  const { modul } = useParams<{ modul: string }>();
+  const { modul } = useParams<{ modul: string }>()!;
   const studyModule = findStudyModule(modul);
 
   return (

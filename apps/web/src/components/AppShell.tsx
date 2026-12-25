@@ -23,7 +23,7 @@ export const DAILY_QUESTION_GOAL = 20;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { ready, user, entitlement, signOut } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname()!;
   const progress = useDayProgress();
 
   useEffect(() => {

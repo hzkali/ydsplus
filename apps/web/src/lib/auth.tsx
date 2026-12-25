@@ -5,7 +5,7 @@ import { createApiClient, type ApiClient, type AuthResult, type MeEntitlement } 
 
 const TOKEN_KEY = 'ydsplus:token';
 const USER_KEY = 'ydsplus:user';
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api';
 
 interface AuthState {
   api: ApiClient;

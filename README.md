@@ -14,8 +14,10 @@ apps/api          NestJS + Prisma (PostgreSQL) API
   src/gift-codes  POST /gift-codes/redeem
   src/admin       Hediye tanımlama/uzatma/iptal, kod üretici, denetim kaydı
   src/billing     Stripe checkout + webhook, RevenueCat webhook
-apps/web          Next.js 16 + Tailwind 4 — tanıtım, giriş/kayıt, Bugün, Pratik, Premium, Profil (port 3001)
-apps/admin        Next.js 16 — kullanıcı arama, hak tanımla/uzat/iptal, hediye kodu üretici (port 3002)
+apps/web          Next.js 16 + Tailwind 4 — tek dağıtım (port 3001):
+                    /          tanıtım, giriş/kayıt, Bugün, Pratik, Premium, Profil
+                    /yonetim   admin: kullanıcı arama, hak tanımla/uzat/iptal, hediye kodu üretici
+                    /api       apps/api (NestJS) aynı süreçte — src/pages/api/[...path].ts
 apps/mobile       Expo SDK 58 + expo-router — Ana sayfa, Dersler, Kelime, Deneme, Profil sekmeleri
 ```
 
@@ -44,12 +46,11 @@ npm start -w @ydsplus/api                   # http://localhost:3000/health
 İstemciler (her biri ayrı terminalde):
 
 ```bash
-npm run dev:web      # http://localhost:3001
-npm run dev:admin    # http://localhost:3002
+npm run dev:web      # http://localhost:3001 — admin: http://localhost:3001/yonetim
 npm run dev:mobile   # Expo Go ile QR kodu okut
 ```
 
-- Web/admin API adresi: `apps/web/.env.local`, `apps/admin/.env.local` → `NEXT_PUBLIC_API_URL`
+- Web/admin API adresi: `apps/web/.env.local` → `NEXT_PUBLIC_API_URL` (tanımsızsa aynı sitedeki `/api`)
 - Mobil API adresi: `apps/mobile/.env` → `EXPO_PUBLIC_API_URL` (Android emülatöründe `http://10.0.2.2:3000`,
   telefonda bilgisayarın yerel IP'si)
 - Admin hesabı: kayıt olduktan sonra veritabanında `users.role` alanını `super_admin` yap
@@ -65,7 +66,34 @@ npm run smoke -w @ydsplus/api     # uçtan uca: çalışan API + veritabanı üz
 
 `smoke` her çalıştırmada `smoke-…@ornek.com` adresli yeni test kullanıcıları oluşturur; üretim veritabanında çalıştırma.
 
+## Vercel'e yükleme (tek proje)
+
+Web, admin ve API tek Vercel projesi olarak yayınlanır; ayarlar `apps/web/vercel.json` içindedir.
+
+1. Vercel → **Add New → Project** → bu GitHub deposunu seç.
+2. **Root Directory** olarak `apps/web` seç. (Build/Install komutlarına dokunma; `vercel.json` belirler.)
+3. PostgreSQL ekle: ör. Vercel **Storage → Neon**, bölge **Frankfurt** (fonksiyonlar da `fra1`'de çalışır).
+   `prisma dev` adresi yalnızca bu bilgisayarda geçerlidir, Vercel'de kullanılamaz.
+4. **Environment Variables**:
+
+   | Değişken | Zorunlu | Açıklama |
+   |---|---|---|
+   | `DATABASE_URL` | evet | PostgreSQL adresi (havuzlu olan) |
+   | `JWT_SECRET` | evet | Uzun, rastgele değer: `openssl rand -base64 48` |
+   | `DATABASE_URL_UNPOOLED` | hayır | Migration için havuzsuz adres (Neon kendisi ekler) |
+   | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | ödeme için | Webhook: `https://ALANADI/api/webhooks/stripe` |
+   | `REVENUECAT_WEBHOOK_AUTH` | mobil ödeme için | Webhook: `https://ALANADI/api/webhooks/revenuecat` |
+   | `WEB_URL`, `ADMIN_URL` | hayır | Varsayılan: projenin Vercel adresi |
+
+5. **Deploy.** Production derlemesi bekleyen migration'ları uygular ve paket tablosu boşsa seed çalıştırır.
+   Önizleme (preview) dağıtımları şemaya dokunmaz. `main` dalına her push yeniden yayınlar.
+
+`NEXT_PUBLIC_API_URL` Vercel'de tanımlanmamalı. Yayındaki mobil uygulama için `EXPO_PUBLIC_API_URL=https://ALANADI/api`.
+Vercel derlemesini yerelde denemek için: `npm run build:vercel`.
+
 ## API uçları
+
+Vercel'de tüm uçların başına `/api` gelir (ör. `/api/auth/login`).
 
 | Uç | Kim | Açıklama |
 |---|---|---|
@@ -112,6 +140,7 @@ API:
 - Google / Apple ile giriş, e-posta doğrulama, şifre sıfırlama
 - Toplu CSV atama (kayıtlı olmayanlara davet) — bekleyen hak tablosu gerekiyor
 - Hediye bildirimleri (push + e-posta) ve bitişten 3 gün önce hatırlatma
-- Entitlement önbelleği ve hatalı deneme sayacı bellekte; birden fazla API sunucusunda Redis'e taşınmalı
+- Hatalı hediye kodu denemesi sayacı bellekte; Vercel'de örnek başına sayılır, kesin sınır için Redis'e taşınmalı
+  (entitlement önbelleği Vercel'de kapalıdır)
 - Askıya alınmış kullanıcının mevcut token'ı süresi dolana kadar çalışır
 - Soru bankası, pratik, deneme, SRS uçları (şema hazır, servisler yazılmadı)

@@ -3,23 +3,23 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { ROLE_LABELS_TR, useAdmin, type AdminRole } from '@/lib/auth';
+import { ROLE_LABELS_TR, useAdmin, type AdminRole } from '@/lib/admin-auth';
 
 const NAV: { href: string; label: string; roles: AdminRole[]; soon?: boolean }[] = [
-  { href: '/kullanicilar', label: 'Kullanıcılar', roles: ['support'] },
-  { href: '/kodlar', label: 'Hediye ve kod merkezi', roles: ['marketing', 'support'] },
-  { href: '/icerik', label: 'İçerik (CMS)', roles: ['content_editor', 'content_reviewer'], soon: true },
-  { href: '/finans', label: 'Finans', roles: [], soon: true },
-  { href: '/denetim', label: 'Denetim kaydı', roles: [], soon: true },
+  { href: '/yonetim/kullanicilar', label: 'Kullanıcılar', roles: ['support'] },
+  { href: '/yonetim/kodlar', label: 'Hediye ve kod merkezi', roles: ['marketing', 'support'] },
+  { href: '/yonetim/icerik', label: 'İçerik (CMS)', roles: ['content_editor', 'content_reviewer'], soon: true },
+  { href: '/yonetim/finans', label: 'Finans', roles: [], soon: true },
+  { href: '/yonetim/denetim', label: 'Denetim kaydı', roles: [], soon: true },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { ready, session, signOut, can } = useAdmin();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname()!;
 
   useEffect(() => {
-    if (ready && !session) router.replace('/giris');
+    if (ready && !session) router.replace('/yonetim/giris');
   }, [ready, session, router]);
 
   if (!ready || !session) return <div className="p-10 text-center opacity-60">Yükleniyor…</div>;

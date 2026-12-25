@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { createApiClient, type ApiClient, type AuthResult } from '@ydsplus/shared';
 
 const TOKEN_KEY = 'ydsplus-admin:token';
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api';
 
 export type AdminRole =
   | 'super_admin'

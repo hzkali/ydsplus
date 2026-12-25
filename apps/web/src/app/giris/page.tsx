@@ -15,7 +15,7 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
-  const params = useSearchParams();
+  const params = useSearchParams()!;
   const router = useRouter();
   const { api, user, signIn } = useAuth();
   const [mode, setMode] = useState<'giris' | 'kayit'>(params.get('mod') === 'kayit' ? 'kayit' : 'giris');

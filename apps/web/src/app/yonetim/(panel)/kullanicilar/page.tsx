@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ApiError, formatDateTr, type AdminUser } from '@ydsplus/shared';
-import { useAdmin } from '@/lib/auth';
+import { useAdmin } from '@/lib/admin-auth';
 
 export default function UsersPage() {
   const { api } = useAdmin();
@@ -61,7 +61,7 @@ export default function UsersPage() {
                 {users.map((u) => (
                   <tr key={u.id} className="hover:bg-primary-50/50">
                     <td className="px-5 py-3">
-                      <Link href={`/kullanicilar/${u.id}`} className="font-medium text-primary-700 hover:underline">
+                      <Link href={`/yonetim/kullanicilar/${u.id}`} className="font-medium text-primary-700 hover:underline">
                         {u.email}
                       </Link>
                     </td>

@@ -6,13 +6,13 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w @ydsplus/shared && npm run build -w @ydsplus/api -w @ydsplus/web -w @ydsplus/admin",
+    "build": "npm run build -w @ydsplus/shared && npm run build -w @ydsplus/api && npm run build -w @ydsplus/web",
     "dev:api": "npm run dev -w @ydsplus/api",
     "dev:web": "npm run dev -w @ydsplus/web",
-    "dev:admin": "npm run dev -w @ydsplus/admin",
     "dev:mobile": "npm run start -w @ydsplus/mobile",
     "test": "vitest run",
-    "typecheck": "npm run build -w @ydsplus/shared && npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run build -w @ydsplus/shared && npm run build -w @ydsplus/api && npm run typecheck --workspaces --if-present",
+    "build:vercel": "npm run build -w @ydsplus/shared && npm run build -w @ydsplus/api && npm run db:deploy -w @ydsplus/api && npm run build -w @ydsplus/web"
   },
   "devDependencies": {
     "typescript": "~5.9.0",

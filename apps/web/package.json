@@ -16,10 +16,14 @@
     "tailwindcss": "^4.3.5"
   },
   "dependencies": {
+    "@ydsplus/api": "^0.1.0",
     "@ydsplus/shared": "^0.1.0",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

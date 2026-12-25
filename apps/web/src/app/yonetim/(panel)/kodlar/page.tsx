@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, formatDateTr, TIER_LABELS_TR, type GiftCodeRow } from '@ydsplus/shared';
-import { useAdmin } from '@/lib/auth';
+import { useAdmin } from '@/lib/admin-auth';
 
 type ListedCode = GiftCodeRow & { _count: { redemptions: number } };
 

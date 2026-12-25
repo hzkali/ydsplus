@@ -7,7 +7,7 @@ import { QuestionPlayer } from '@/components/QuestionPlayer';
 import { AdSlot } from '@/components/ui';
 
 export default function SetPage() {
-  const { modul, set } = useParams<{ modul: string; set: string }>();
+  const { modul, set } = useParams<{ modul: string; set: string }>()!;
   const studyModule = findStudyModule(modul);
   const setNo = Number(set);
   const questions = studyModule?.sets[setNo - 1];

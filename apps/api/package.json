@@ -12,7 +12,8 @@
     "prisma:seed": "prisma db seed",
     "postinstall": "prisma generate",
     "smoke": "node scripts/smoke.mjs",
-    "db:dev": "prisma dev --name ydsplus --detach"
+    "db:dev": "prisma dev --name ydsplus --detach",
+    "db:deploy": "node scripts/deploy-db.mjs"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -37,5 +38,7 @@
     "rxjs": "^7.8.2",
     "stripe": "^23.4.0"
   },
-  "type": "module"
+  "type": "module",
+  "main": "dist/serverless.js",
+  "types": "dist/serverless.d.ts"
 }

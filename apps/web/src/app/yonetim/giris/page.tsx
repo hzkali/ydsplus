@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiError } from '@ydsplus/shared';
-import { useAdmin } from '@/lib/auth';
+import { useAdmin } from '@/lib/admin-auth';
 
 export default function AdminLogin() {
   const { api, session, signIn } = useAdmin();
@@ -14,7 +14,7 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (session) router.replace('/kullanicilar');
+    if (session) router.replace('/yonetim/kullanicilar');
   }, [session, router]);
 
   async function submit(e: React.FormEvent) {
