@@ -3,6 +3,7 @@
 import 'dotenv/config';
 import { execSync } from 'node:child_process';
 import pg from 'pg';
+import { createInitialAccounts } from './initial-accounts.mjs';
 
 if (process.env.VERCEL && process.env.VERCEL_ENV !== 'production') {
   console.log('Önizleme dağıtımı: veritabanı adımı atlandı.');
@@ -22,6 +23,11 @@ execSync('npx prisma migrate deploy', { stdio: 'inherit', env });
 const db = new pg.Client({ connectionString: url });
 await db.connect();
 const { rows } = await db.query('SELECT count(*)::int AS n FROM plans');
-await db.end();
 if (rows[0].n === 0) execSync('npx prisma db seed', { stdio: 'inherit', env });
 else console.log(`${rows[0].n} paket kayıtlı, seed atlandı.`);
+
+try {
+  await createInitialAccounts(db);
+} finally {
+  await db.end();
+}

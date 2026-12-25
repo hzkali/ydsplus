@@ -83,6 +83,8 @@ Web, admin ve API tek Vercel projesi olarak yayınlanır; ayarlar `apps/web/verc
    | `DATABASE_URL_UNPOOLED` | hayır | Migration için havuzsuz adres (Neon kendisi ekler) |
    | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | ödeme için | Webhook: `https://ALANADI/api/webhooks/stripe` |
    | `REVENUECAT_WEBHOOK_AUTH` | mobil ödeme için | Webhook: `https://ALANADI/api/webhooks/revenuecat` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | hayır | İlk yayında süper admin hesabı açar |
+   | `PLUS_USER_EMAIL`, `PLUS_USER_PASSWORD`, `PLUS_USER_NAME` | hayır | İlk yayında 1 yıllık Premium Plus kullanıcı açar |
    | `WEB_URL`, `ADMIN_URL` | hayır | Varsayılan: projenin Vercel adresi |
 
 5. **Deploy.** Production derlemesi bekleyen migration'ları uygular ve paket tablosu boşsa seed çalıştırır.
