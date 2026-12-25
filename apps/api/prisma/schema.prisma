@@ -1,0 +1,443 @@
+// YDS Plus veri modeli — taslaktaki "Temel veri modeli" tablosu.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Kullanıcılar ─────────────────────────
+
+enum Role {
+  user
+  super_admin
+  content_editor
+  content_reviewer
+  support
+  moderator
+  marketing
+  org_admin
+}
+
+enum ExamType {
+  YDS
+  E_YDS
+  YOKDIL_SAGLIK
+  YOKDIL_FEN
+  YOKDIL_SOSYAL
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  passwordHash     String?
+  name             String?
+  role             Role      @default(user)
+  locale           String    @default("tr")
+  googleId         String?   @unique
+  appleId          String?   @unique
+  stripeCustomerId String?   @unique
+  organizationId   String?
+  referredById     String?
+  referralCode     String    @unique
+  suspendedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization?    @relation(fields: [organizationId], references: [id])
+  referredBy   User?            @relation("Referrals", fields: [referredById], references: [id])
+  referrals    User[]           @relation("Referrals")
+  goal         UserGoal?
+  entitlements Entitlement[]    @relation("EntitlementOwner")
+  grantsGiven  Entitlement[]    @relation("EntitlementGrantedBy")
+  redemptions  CodeRedemption[]
+  examAttempts ExamAttempt[]
+  answers      Answer[]
+  srsReviews   SrsReview[]
+  xpEvents     XpEvent[]
+  streak       Streak?
+  auditLogs    AuditLog[]
+  createdCodes GiftCode[]
+
+  @@map("users")
+}
+
+model UserGoal {
+  id           String    @id @default(uuid())
+  userId       String    @unique
+  examType     ExamType
+  targetScore  Int
+  examDate     DateTime?
+  dailyMinutes Int       @default(20)
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_goals")
+}
+
+// ───────────────────────── Paketler ve haklar ─────────────────────────
+
+enum Tier {
+  free
+  premium
+  plus
+}
+
+model Plan {
+  id              String   @id @default(uuid())
+  code            String   @unique // free / premium / plus / exam_pack_90
+  tier            Tier
+  name            String
+  /**
+   * PlanFeatures (packages/shared/src/plans.ts)
+   */
+  features        Json
+  priceMonthlyTry Int?
+  priceYearlyTry  Int?
+  trialDays       Int      @default(0)
+  stripePriceIds  String[]
+  storeProductIds String[] // App Store + Play ürün ID'leri
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  entitlements Entitlement[]
+  giftCodes    GiftCode[]
+
+  @@map("plans")
+}
+
+enum EntitlementSource {
+  stripe
+  app_store
+  play
+  admin_grant
+  gift_code
+  org
+  referral
+}
+
+enum EntitlementStatus {
+  active
+  grace
+  cancelled
+  revoked
+  expired
+}
+
+model Entitlement {
+  id          String            @id @default(uuid())
+  userId      String
+  planId      String
+  tier        Tier
+  source      EntitlementSource
+  status      EntitlementStatus @default(active)
+  startsAt    DateTime          @default(now())
+  endsAt      DateTime?
+  /**
+   * Stripe subscription id, RevenueCat original_transaction_id, gift code id vb.
+   */
+  externalId  String?
+  grantedById String?
+  note        String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user      User  @relation("EntitlementOwner", fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan  @relation(fields: [planId], references: [id])
+  grantedBy User? @relation("EntitlementGrantedBy", fields: [grantedById], references: [id])
+
+  @@unique([source, externalId])
+  @@index([userId, status])
+  @@index([endsAt])
+  @@map("entitlements")
+}
+
+model GiftCode {
+  id             String    @id @default(uuid())
+  code           String    @unique
+  planId         String
+  durationDays   Int? // null = süresiz
+  usageLimit     Int? // null = sınırsız
+  usedCount      Int       @default(0)
+  expiresAt      DateTime?
+  newUsersOnly   Boolean   @default(false)
+  emailDomain    String?
+  disabled       Boolean   @default(false)
+  campaign       String?
+  organizationId String?
+  createdById    String
+  createdAt      DateTime  @default(now())
+
+  plan         Plan             @relation(fields: [planId], references: [id])
+  createdBy    User             @relation(fields: [createdById], references: [id])
+  organization Organization?    @relation(fields: [organizationId], references: [id])
+  redemptions  CodeRedemption[]
+
+  @@map("gift_codes")
+}
+
+model CodeRedemption {
+  id         String   @id @default(uuid())
+  codeId     String
+  userId     String
+  redeemedAt DateTime @default(now())
+
+  code GiftCode @relation(fields: [codeId], references: [id])
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([codeId, userId])
+  @@map("code_redemptions")
+}
+
+model Organization {
+  id           String    @id @default(uuid())
+  name         String
+  licenseCount Int
+  endsAt       DateTime?
+  managerId    String?
+  createdAt    DateTime  @default(now())
+
+  users     User[]
+  giftCodes GiftCode[]
+
+  @@map("organizations")
+}
+
+/**
+ * Ödeme sağlayıcısı webhook'larının tekrar işlenmesini engeller (idempotency).
+ */
+model WebhookEvent {
+  id          String   @id // sağlayıcının event id'si
+  provider    String // stripe / revenuecat
+  type        String
+  processedAt DateTime @default(now())
+
+  @@map("webhook_events")
+}
+
+// ───────────────────────── İçerik ─────────────────────────
+
+enum QuestionType {
+  vocabulary
+  grammar
+  cloze
+  sentence_completion
+  translation_en_tr
+  translation_tr_en
+  reading
+  dialogue
+  closest_meaning
+  paragraph_completion
+  irrelevant_sentence
+}
+
+enum ContentStatus {
+  draft
+  in_review
+  published
+  archived
+}
+
+model Question {
+  id          String        @id @default(uuid())
+  type        QuestionType
+  difficulty  Int // 1–5
+  tags        String[]
+  body        String
+  passage     String?
+  explanation String
+  source      String?
+  mediaUrl    String?
+  status      ContentStatus @default(draft)
+  authorId    String?
+  reviewerId  String?
+  version     Int           @default(1)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  options   QuestionOption[]
+  examItems ExamQuestion[]
+  answers   Answer[]
+
+  @@index([type, status, difficulty])
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String  @id @default(uuid())
+  questionId String
+  letter     String // A–E
+  text       String
+  isCorrect  Boolean @default(false)
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, letter])
+  @@map("question_options")
+}
+
+model Exam {
+  id              String        @id @default(uuid())
+  title           String
+  examType        ExamType
+  durationMinutes Int           @default(180)
+  status          ContentStatus @default(draft)
+  createdAt       DateTime      @default(now())
+
+  questions ExamQuestion[]
+  attempts  ExamAttempt[]
+
+  @@map("exams")
+}
+
+model ExamQuestion {
+  examId     String
+  questionId String
+  position   Int
+
+  exam     Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@id([examId, questionId])
+  @@unique([examId, position])
+  @@map("exam_questions")
+}
+
+model ExamAttempt {
+  id             String    @id @default(uuid())
+  examId         String
+  userId         String
+  startedAt      DateTime  @default(now())
+  submittedAt    DateTime?
+  correctCount   Int?
+  estimatedScore Float?
+
+  exam    Exam     @relation(fields: [examId], references: [id])
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@index([userId, startedAt])
+  @@map("exam_attempts")
+}
+
+/**
+ * Hem pratik hem deneme cevapları; attemptId null ise pratik. Yanlış defteri buradan beslenir.
+ */
+model Answer {
+  id             String   @id @default(uuid())
+  userId         String
+  questionId     String
+  attemptId      String?
+  selectedLetter String?
+  isCorrect      Boolean
+  timeMs         Int
+  answeredAt     DateTime @default(now())
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question     @relation(fields: [questionId], references: [id])
+  attempt  ExamAttempt? @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([userId, answeredAt])
+  @@index([questionId])
+  @@map("answers")
+}
+
+model VocabCard {
+  id           String        @id @default(uuid())
+  word         String        @unique
+  /**
+   * n, v, adj, adv, prep, conj, pron, det, phr (phrasal verb)
+   */
+  partOfSpeech String
+  /**
+   * A1–C2
+   */
+  level        String
+  meaningTr    String
+  example      String?
+  exampleTr    String?
+  audioUrl     String?
+  tags         String[]
+  status       ContentStatus @default(draft)
+  createdAt    DateTime      @default(now())
+
+  reviews SrsReview[]
+
+  @@map("vocab_cards")
+}
+
+/**
+ * Aralıklı tekrar durumu (FSRS). Kelime kartı ya da yanlış yapılan soru olabilir.
+ */
+model SrsReview {
+  id         String    @id @default(uuid())
+  userId     String
+  cardId     String?
+  questionId String?
+  stability  Float     @default(0)
+  difficulty Float     @default(0)
+  reps       Int       @default(0)
+  lapses     Int       @default(0)
+  dueAt      DateTime  @default(now())
+  lastReview DateTime?
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card VocabCard? @relation(fields: [cardId], references: [id])
+
+  @@unique([userId, cardId])
+  @@unique([userId, questionId])
+  @@index([userId, dueAt])
+  @@map("srs_reviews")
+}
+
+// ───────────────────────── Oyunlaştırma ─────────────────────────
+
+model XpEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  source    String // lesson, question, exam, community_fix, challenge
+  amount    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("xp_events")
+}
+
+model Streak {
+  userId        String    @id
+  current       Int       @default(0)
+  longest       Int       @default(0)
+  lastActiveDay DateTime?
+  freezesLeft   Int       @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("streaks")
+}
+
+// ───────────────────────── Denetim ─────────────────────────
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  adminId   String
+  action    String // grant.create, grant.revoke, gift_code.batch ...
+  target    String // "user:<id>", "gift_code:<id>"
+  oldValue  Json?
+  newValue  Json?
+  note      String?
+  createdAt DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([target])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

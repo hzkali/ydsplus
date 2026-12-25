@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+apps/api/src/generated
+*.log
+.next
+next-env.d.ts
+*.tsbuildinfo
+.env.local
+.expo

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "YDS Plus",
+    "slug": "ydsplus",
+    "scheme": "ydsplus",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "com.ydsplus.app", "supportsTablet": true },
+    "android": { "package": "com.ydsplus.app" },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": false }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "yds-plus",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @ydsplus/shared && npm run build -w @ydsplus/api -w @ydsplus/web -w @ydsplus/admin",
+    "dev:api": "npm run dev -w @ydsplus/api",
+    "dev:web": "npm run dev -w @ydsplus/web",
+    "dev:admin": "npm run dev -w @ydsplus/admin",
+    "dev:mobile": "npm run start -w @ydsplus/mobile",
+    "test": "vitest run",
+    "typecheck": "npm run build -w @ydsplus/shared && npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}
